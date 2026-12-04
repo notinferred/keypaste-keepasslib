@@ -585,7 +585,11 @@ namespace KeePassLib
 		{
 #if KEYPASTE_KEPT_VERSIONS
 			// An edit hands every version a merge kept back to history maintenance
-			foreach(PwEntry pe in m_lHistory) pe.m_dCustomData.Remove(KeptVersionKey);
+			foreach(PwEntry pe in m_lHistory)
+			{
+				pe.m_dCustomData.Remove(KeptVersionKey);
+				pe.m_dCustomData.Remove(LegacyKeptVersionKey);
+			}
 #endif
 
 			PwEntry peCopy = CloneDeep();
@@ -711,7 +715,26 @@ namespace KeePassLib
 		/// Entry custom data marking a history version keypaste's merge moved
 		/// there, which history maintenance spares until the entry's next backup.
 		/// </summary>
-		public const string KeptVersionKey = "KEYPASTE_KEPT_BY_MERGE";
+		public const string KeptVersionKey = "keypaste.kept-by-merge";
+
+		/// <summary>
+		/// The name keypaste 1.0.0 gave <see cref="KeptVersionKey"/>, still
+		/// read as the same mark.
+		/// </summary>
+		public const string LegacyKeptVersionKey = "KEYPASTE_KEPT_BY_MERGE";
+
+		/// <summary>
+		/// Whether this history version carries keypaste's merge mark under
+		/// either of its names.
+		/// </summary>
+		public bool IsKeptVersion
+		{
+			get
+			{
+				return (m_dCustomData.Exists(KeptVersionKey) ||
+					m_dCustomData.Exists(LegacyKeptVersionKey));
+			}
+		}
 
 		private bool RemoveOldestBackup()
 #else
@@ -725,7 +748,7 @@ namespace KeePassLib
 			{
 				PwEntry pe = m_lHistory.GetAt(u);
 #if KEYPASTE_KEPT_VERSIONS
-				if(pe.m_dCustomData.Exists(KeptVersionKey)) continue;
+				if(pe.IsKeptVersion) continue;
 #endif
 				if(TimeUtil.Compare(pe.LastModificationTime, dtMin, true) < 0)
 				{
