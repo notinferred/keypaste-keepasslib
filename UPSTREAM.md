@@ -151,6 +151,16 @@ KeePassLib sorts an entry's tags with `string.Compare` under the current culture
 | `Serialization/KdbxFile.Read.cs` | `Load` resets it and `LoadHeader` sets it to the version the header names |
 | `KeePassLib.csproj` | Defines the guard |
 
+### `KEYPASTE_EXACT_TEXT`
+
+An XML reader gives back a carriage return written as it is as a line feed, and upstream's reader drops text that is only spaces, tabs and line breaks. A text holding either, in any field, name or custom data, would not be the text the file holds, and keypaste refuses a save whose bytes read back as another vault. With this guard `KdbxFile` writes a carriage return as `&#xD;`, which every XML reader gives back as it is, and reads text of only whitespace. A file with neither is written and read as before. The shared `XmlUtilEx` settings are unchanged, because an XML key file is written through them and must stay as KeePass writes it. KeePass and KeePassXC read such a carriage return, and each writes it as a line feed at its own next save. KeePass reads a text of only whitespace as an empty one.
+
+| File | Change |
+|---|---|
+| `Serialization/KdbxFile.Write.cs` | `Save` creates its XML writer with `NewLineHandling.Entitize` |
+| `Serialization/KdbxFile.Read.Streamed.cs` | `ReadXmlStreamed` creates its XML reader with `IgnoreWhitespace` off, and `ReadDocumentStreamed` steps over the whitespace between elements |
+| `KeePassLib.csproj` | Defines the guard |
+
 ### Files excluded from compilation
 
 | Path | Reason |

@@ -98,7 +98,13 @@ namespace KeePassLib.Serialization
 
 		private void ReadXmlStreamed(Stream sXml, Stream sParent)
 		{
+#if KEYPASTE_EXACT_TEXT
+			XmlReaderSettings xrs = XmlUtilEx.CreateXmlReaderSettings();
+			xrs.IgnoreWhitespace = false;
+			using(XmlReader xr = XmlReader.Create(sXml, xrs))
+#else
 			using(XmlReader xr = XmlUtilEx.CreateXmlReader(sXml))
+#endif
 			{
 				ReadDocumentStreamed(xr, sParent);
 			}
@@ -149,6 +155,9 @@ namespace KeePassLib.Serialization
 						break;
 
 					case XmlNodeType.XmlDeclaration:
+#if KEYPASTE_EXACT_TEXT
+					case XmlNodeType.Whitespace:
+#endif
 						break; // Ignore
 
 					default:
