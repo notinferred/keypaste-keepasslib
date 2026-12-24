@@ -24,6 +24,9 @@ using System.Globalization;
 using System.IO;
 using System.Security;
 using System.Text;
+#if KEYPASTE_EXACT_TEXT
+using System.Xml;
+#endif
 
 #if KeePassLibSD
 using KeePassLibSD;
@@ -200,7 +203,13 @@ namespace KeePassLib.Serialization
 					throw new ArgumentOutOfRangeException("fmt");
 				}
 
+#if KEYPASTE_EXACT_TEXT
+				XmlWriterSettings xws = XmlUtilEx.CreateXmlWriterSettings();
+				xws.NewLineHandling = NewLineHandling.Entitize;
+				m_xmlWriter = XmlWriter.Create(sXml, xws);
+#else
 				m_xmlWriter = XmlUtilEx.CreateXmlWriter(sXml);
+#endif
 
 				WriteDocument(pgRoot);
 

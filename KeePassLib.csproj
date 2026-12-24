@@ -77,9 +77,13 @@
       KEYPASTE_READ_VERSION
                          records the format version a load read, so keypaste can back up a KDBX 3.1
                          file and say so before its first save writes KDBX 4.
-      All twelve are grep-able markers. Every site they guard is listed in UPSTREAM.md.
+
+      KEYPASTE_EXACT_TEXT
+                         writes a carriage return as a character reference and reads text of only
+                         spaces and line breaks, so the file holds each text as memory does.
+      All fourteen are grep-able markers. Every site they guard is listed in UPSTREAM.md.
     -->
-    <DefineConstants>TRACE;NETSTANDARD2_0;KEYPASTE_NO_DPAPI;KEYPASTE_NO_GFX;KEYPASTE_KDBX_4_1_MOVES;KEYPASTE_CHALLENGE_RESPONSE;KEYPASTE_ATOMIC_REPLACE;KEYPASTE_DURABLE_REPLACE;KEYPASTE_TWOFISH;KEYPASTE_KEPT_VERSIONS;KEYPASTE_INVARIANT_TEXT;KEYPASTE_PURE_TAG_READS;KEYPASTE_TRANSACT_REPARSE_POINTS;KEYPASTE_COUNT_UNKNOWN;KEYPASTE_READ_VERSION</DefineConstants>
+    <DefineConstants>TRACE;NETSTANDARD2_0;KEYPASTE_NO_DPAPI;KEYPASTE_NO_GFX;KEYPASTE_KDBX_4_1_MOVES;KEYPASTE_CHALLENGE_RESPONSE;KEYPASTE_ATOMIC_REPLACE;KEYPASTE_DURABLE_REPLACE;KEYPASTE_TWOFISH;KEYPASTE_KEPT_VERSIONS;KEYPASTE_INVARIANT_TEXT;KEYPASTE_PURE_TAG_READS;KEYPASTE_TRANSACT_REPARSE_POINTS;KEYPASTE_COUNT_UNKNOWN;KEYPASTE_READ_VERSION;KEYPASTE_EXACT_TEXT</DefineConstants>
 
     <!--
       docs/PRODUCT.md §3.9: dependencies on the secret path are minimised. This project has
