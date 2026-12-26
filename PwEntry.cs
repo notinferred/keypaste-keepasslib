@@ -736,10 +736,26 @@ namespace KeePassLib
 			}
 		}
 
+		/// <summary>
+		/// Removes the version written first, by its position, that no merge
+		/// kept. A version's time is only the clock of the device that wrote
+		/// it, so the earliest time may be a later version's.
+		/// </summary>
+		/// <returns>False when a merge kept every version.</returns>
 		private bool RemoveOldestBackup()
+		{
+			for(uint u = 0; u < m_lHistory.UCount; ++u)
+			{
+				if(m_lHistory.GetAt(u).IsKeptVersion) continue;
+
+				m_lHistory.RemoveAt(u);
+				return true;
+			}
+
+			return false;
+		}
 #else
 		private void RemoveOldestBackup()
-#endif
 		{
 			DateTime dtMin = TimeUtil.SafeMaxValueUtc;
 			uint idxRemove = uint.MaxValue;
@@ -747,9 +763,6 @@ namespace KeePassLib
 			for(uint u = 0; u < m_lHistory.UCount; ++u)
 			{
 				PwEntry pe = m_lHistory.GetAt(u);
-#if KEYPASTE_KEPT_VERSIONS
-				if(pe.IsKeptVersion) continue;
-#endif
 				if(TimeUtil.Compare(pe.LastModificationTime, dtMin, true) < 0)
 				{
 					idxRemove = u;
@@ -757,14 +770,9 @@ namespace KeePassLib
 				}
 			}
 
-#if KEYPASTE_KEPT_VERSIONS
-			if(idxRemove == uint.MaxValue) return false;
-			m_lHistory.RemoveAt(idxRemove);
-			return true;
-#else
 			if(idxRemove != uint.MaxValue) m_lHistory.RemoveAt(idxRemove);
-#endif
 		}
+#endif
 
 		// Cf. AutoType.GetEnabledText
 		public bool GetAutoTypeEnabled()

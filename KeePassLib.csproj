@@ -56,6 +56,7 @@
                          spares, in the history trimming every load and save runs, a version
                          keypaste's merge marked as moved there, until the entry's next backup,
                          so a version a merge displaced survives the vault's history limits.
+                         The trimming drops the version written first, by position, not by time.
 
       KEYPASTE_INVARIANT_TEXT
                          reads numbers and dates and compares text the same under every culture, since the
