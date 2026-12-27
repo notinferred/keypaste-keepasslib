@@ -56,6 +56,18 @@ namespace KeePassLib.Serialization
 		// Whether OpenWrite throws, instead of opening the base file
 		// itself, when the base file was missing or is a link
 		public bool NeverInPlace { get; set; }
+
+		// Whether the temporary file replaces the base file as a
+		// transaction, which is written in the temporary folder
+		public bool IsTransactedMove
+		{
+			get { return (m_iocTxfMidFallback != null); }
+		}
+
+		// If set, called wherever the base file would be replaced by a
+		// plain rename, also after a transaction that failed; it looks at
+		// the base file, replaces it or throws
+		public Action ReplaceBase { get; set; }
 #endif
 		private readonly List<IOConnectionInfo> m_lToDelete = new List<IOConnectionInfo>();
 
@@ -305,6 +317,14 @@ namespace KeePassLib.Serialization
 			if(!TxfMove())
 			{
 #if KEYPASTE_LAST_LOOK
+				if(ReplaceBase != null)
+				{
+					m_bRefused = true;
+					ReplaceBase();
+					m_bRefused = false;
+				}
+				else
+				{
 				LastLook();
 #endif
 #if KEYPASTE_ATOMIC_REPLACE
@@ -320,6 +340,9 @@ namespace KeePassLib.Serialization
 				if(bBaseExists) IOConnection.DeleteFile(m_iocBase);
 				IOConnection.RenameFile(m_iocTemp, m_iocBase);
 #if KEYPASTE_ATOMIC_REPLACE
+				}
+#endif
+#if KEYPASTE_LAST_LOOK
 				}
 #endif
 			}
@@ -469,6 +492,9 @@ namespace KeePassLib.Serialization
 			if(m_iocTxfMidFallback == null) return false;
 
 			if(TxfMoveWithTx()) return true;
+#if KEYPASTE_LAST_LOOK
+			if(ReplaceBase != null) return false;
+#endif
 
 			// Move the temporary file onto the base file's drive first,
 			// such that it cannot happen that both the base file and

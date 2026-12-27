@@ -83,9 +83,11 @@ On Windows a rename can return while it is only in the cache, so a power loss ju
 
 Upstream writes straight into the vault's own name when the vault is missing as the transaction is made, which truncates a file that arrives before `OpenWrite`. A caller that sets `NeverInPlace` gets a `FileNotFoundException` there instead. Left unset, nothing changes.
 
+Windows renames and deletes the file a program has open, whatever its name is by then, so a program that opened the temporary file can take the vault away after the rename. A caller that sets `ReplaceBase` makes every plain rename itself, through a handle it kept, and the Transactional NTFS fallback's two hops with it. `IsTransactedMove` tells it beforehand whether a transaction is tried. Left unset, nothing changes.
+
 | File | Change |
 |---|---|
-| `Serialization/FileTransactionEx.cs` | `CommitWrite(Action)` and `NeverInPlace`; `CommitWriteTransaction`, `TxfMove` and `TxfMoveWithTx` call the callback before each replacement |
+| `Serialization/FileTransactionEx.cs` | `CommitWrite(Action)`, `NeverInPlace`, `IsTransactedMove` and `ReplaceBase`; `CommitWriteTransaction`, `TxfMove` and `TxfMoveWithTx` call the callback before each replacement |
 
 ### `KEYPASTE_TWOFISH`
 
