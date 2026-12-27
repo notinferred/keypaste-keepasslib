@@ -79,13 +79,13 @@ On Windows a rename can return while it is only in the cache, so a power loss ju
 
 ### `KEYPASTE_LAST_LOOK`
 
-`FileTransactionEx` reads the vault's attributes, creation time, owner and permissions, and on Windows creates a transaction, between the caller's `CommitWrite` and the step that replaces the vault. This guard adds an overload of `CommitWrite` that takes a callback, so the caller can look at the vault once more and refuse. The callback runs directly before each step that replaces the vault: the plain rename, the second hop of the Transactional NTFS fallback, and the commit of a transaction, by when the transaction holds the vault's name. It can run more than once, when a transaction fails and the fallback follows. If it throws, the vault stays, encrypted or hidden again if it was, the temporary file is deleted and the exception reaches the caller. Without a callback `CommitWrite` does what it did.
+`FileTransactionEx` reads the vault's attributes, creation time, owner and permissions, and on Windows creates a transaction, between the caller's `CommitWrite` and the step that replaces the vault. keypaste looks at the vault once more directly before that step, and makes every replacement that isn't a transaction itself, through a file it keeps open, since on Windows a program that opened a temporary file can move or delete it after its rename.
 
-Upstream writes straight into the vault's own name when the vault is missing as the transaction is made, which truncates a file that arrives before `OpenWrite`. A caller that sets `NeverInPlace` gets a `FileNotFoundException` there instead. Left unset, nothing changes.
+This guard adds `CommitTransaction`, which replaces the vault as a Transactional NTFS transaction and in no other way, and `IsTransactedMove`, which says beforehand whether one can be tried. Its callback runs once the transaction holds the vault's name, directly before the commit. If the callback throws, its exception reaches the caller; if the system refuses the transaction, `CommitTransaction` returns false without the fallback's two renames. Either way the vault stays, encrypted or hidden again if it was, and the temporary file is deleted. A vault that is missing by then is a `FileNotFoundException`. `CommitWrite` does what it did.
 
 | File | Change |
 |---|---|
-| `Serialization/FileTransactionEx.cs` | `CommitWrite(Action)` and `NeverInPlace`; `CommitWriteTransaction`, `TxfMove` and `TxfMoveWithTx` call the callback before each replacement |
+| `Serialization/FileTransactionEx.cs` | `IsTransactedMove` and `CommitTransaction`; `TxfMoveWithTx` calls the callback before the commit |
 
 ### `KEYPASTE_TWOFISH`
 

@@ -49,8 +49,8 @@
                          commits a save with one rename over the vault where upstream deletes
                          the vault and then renames, so no moment leaves nothing at its path.
       KEYPASTE_LAST_LOOK
-                         calls the caller back directly before the rename that commits a save, so
-                         it can look at the file being replaced once more and refuse.
+                         commits a save as a Windows transaction alone and calls the caller back
+                         directly before, so it can look at the file being replaced and refuse.
       KEYPASTE_TWOFISH   registers KeePass's Twofish cipher, which upstream carries only as a
                          plugin, so a Twofish vault KeePassXC wrote opens and saves keeping its
                          cipher. Its block cipher, mode and padding are BouncyCastle's, compiled
