@@ -77,6 +77,16 @@ On Windows a rename can return while it is only in the cache, so a power loss ju
 | `Serialization/FileTransactionEx.cs` | `CommitWriteTransaction` and `TxfMove` rename with write-through on Windows |
 | `Native/NativeMethods.cs` | `MOVEFILE_WRITE_THROUGH` |
 
+### `KEYPASTE_LAST_LOOK`
+
+`FileTransactionEx` reads the vault's attributes, creation time, owner and permissions, and on Windows creates a transaction, between the caller's `CommitWrite` and the step that replaces the vault. This guard adds an overload of `CommitWrite` that takes a callback, so the caller can look at the vault once more and refuse. The callback runs directly before each step that replaces the vault: the plain rename, the second hop of the Transactional NTFS fallback, and the commit of a transaction, by when the transaction holds the vault's name. It can run more than once, when a transaction fails and the fallback follows. If it throws, the vault stays, encrypted or hidden again if it was, the temporary file is deleted and the exception reaches the caller. Without a callback `CommitWrite` does what it did.
+
+Upstream writes straight into the vault's own name when the vault is missing as the transaction is made, which truncates a file that arrives before `OpenWrite`. A caller that sets `NeverInPlace` gets a `FileNotFoundException` there instead. Left unset, nothing changes.
+
+| File | Change |
+|---|---|
+| `Serialization/FileTransactionEx.cs` | `CommitWrite(Action)` and `NeverInPlace`; `CommitWriteTransaction`, `TxfMove` and `TxfMoveWithTx` call the callback before each replacement |
+
 ### `KEYPASTE_TWOFISH`
 
 KeePass reads and writes Twofish only through its TwofishCipher plugin, so upstream's `CipherPool` holds AES and ChaCha20 alone and a Twofish vault KeePassXC wrote failed to open with "unknown cipher". This guard registers Twofish under the UUID the plugin and KeePassXC write, `ad68f29f-576f-4bb9-a36a-d47af965346c`: a 256-bit key and a 128-bit IV, in CBC mode with PKCS#7 padding. The block cipher, the mode and the padding are BouncyCastle C#'s, vendored in [bouncycastle-twofish](bouncycastle-twofish/UPSTREAM.md) and compiled into this assembly as internal types; the engine only moves whole blocks through them and zeroes its key copies when its stream closes. Every reader and writer of a KDBX file takes its cipher from `CipherPool.GlobalPool`, so the CLI and the desktop both open and save Twofish vaults with no registration of their own and no reflection. keypaste never chooses Twofish: a vault keeps the cipher it was opened with.
