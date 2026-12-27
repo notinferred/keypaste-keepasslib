@@ -51,11 +51,15 @@ namespace KeePassLib.Serialization
 		private bool m_bMadeUnhidden = false;
 #if KEYPASTE_LAST_LOOK
 		private Action m_fLastLook = null;
+		private bool m_bTransactionOnly = false;
 		private bool m_bRefused = false;
 
-		// Whether OpenWrite throws, instead of opening the base file
-		// itself, when the base file was missing or is a link
-		public bool NeverInPlace { get; set; }
+		// Whether the temporary file, in the temporary folder, can replace
+		// the base file as a transaction, which CommitTransaction needs
+		public bool IsTransactedMove
+		{
+			get { return (m_iocTxfMidFallback != null); }
+		}
 #endif
 		private readonly List<IOConnectionInfo> m_lToDelete = new List<IOConnectionInfo>();
 
@@ -188,25 +192,31 @@ namespace KeePassLib.Serialization
 		{
 			if(m_iocBase == null) { Debug.Assert(false); throw new ObjectDisposedException(null); }
 
-#if KEYPASTE_LAST_LOOK
-			if(NeverInPlace && !m_bTransacted)
-				throw new FileNotFoundException(null, m_iocBase.Path);
-
-#endif
 			if(!m_bTransacted) m_bMadeUnhidden |= UrlUtil.UnhideFile(m_iocTemp.Path);
 
 			return IOConnection.OpenWrite(m_iocTemp);
 		}
 
 #if KEYPASTE_LAST_LOOK
-		// fLastLook is called directly before each step that replaces the
-		// base file, maybe more than once; if it throws, the base file and
-		// its attributes stay and the temporary file is deleted
-		public void CommitWrite(Action fLastLook)
+		// Replaces the base file as a transaction and in no other way.
+		// fLastLook is called once the transaction holds the base file's
+		// name. If it throws, or if the system refuses the transaction
+		// (which returns false), the base file and its attributes stay and
+		// the temporary file is deleted. A base file that is missing is an
+		// error, as the new file would have the temporary folder's ACL
+		public bool CommitTransaction(Action fLastLook)
 		{
+			if(m_iocBase == null) { Debug.Assert(false); throw new ObjectDisposedException(null); }
+			if(!IsTransactedMove) throw new InvalidOperationException();
+
 			m_fLastLook = fLastLook;
-			CommitWrite();
+			m_bTransactionOnly = true;
+
+			try { CommitWrite(); return true; }
+			catch(TransactionRefusedException) { return false; }
 		}
+
+		private sealed class TransactionRefusedException : Exception { }
 
 		private void LastLook()
 		{
@@ -301,12 +311,14 @@ namespace KeePassLib.Serialization
 #if KEYPASTE_LAST_LOOK
 			try
 			{
+			if(m_bTransactionOnly && !bBaseExists)
+			{
+				m_bRefused = true;
+				throw new FileNotFoundException(null, m_iocBase.Path);
+			}
 #endif
 			if(!TxfMove())
 			{
-#if KEYPASTE_LAST_LOOK
-				LastLook();
-#endif
 #if KEYPASTE_ATOMIC_REPLACE
 				if(m_iocBase.IsLocalFile() && m_iocTemp.IsLocalFile())
 #if KEYPASTE_DURABLE_REPLACE
@@ -329,7 +341,6 @@ namespace KeePassLib.Serialization
 			catch(Exception) when(m_bRefused)
 			{
 				DeleteQuietly(m_iocTemp);
-				DeleteQuietly(m_iocTxfMidFallback);
 
 #if !KeePassUAP
 				try { if(bEfsEncrypted) File.Encrypt(m_iocBase.Path); }
@@ -469,6 +480,13 @@ namespace KeePassLib.Serialization
 			if(m_iocTxfMidFallback == null) return false;
 
 			if(TxfMoveWithTx()) return true;
+#if KEYPASTE_LAST_LOOK
+			if(m_bTransactionOnly)
+			{
+				m_bRefused = true;
+				throw new TransactionRefusedException();
+			}
+#endif
 
 			// Move the temporary file onto the base file's drive first,
 			// such that it cannot happen that both the base file and
@@ -480,9 +498,6 @@ namespace KeePassLib.Serialization
 #endif
 				);
 			bool b = NativeMethods.MoveFileEx(m_iocTemp.Path, m_iocTxfMidFallback.Path, f);
-#if KEYPASTE_LAST_LOOK
-			if(b) LastLook();
-#endif
 			if(b) b = NativeMethods.MoveFileEx(m_iocTxfMidFallback.Path, m_iocBase.Path, f);
 			if(!b) throw new Win32Exception();
 
