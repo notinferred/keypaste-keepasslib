@@ -114,9 +114,12 @@ keypaste 1.0.0 named the mark `KEYPASTE_KEPT_BY_MERGE`. Both names are read as t
 
 KeePassLib sorts an entry's tags with `string.Compare` under the current culture, which orders them differently from one culture to another before they are written, and reads a KDBX 3.1 date, a number and a password's rating with the current culture too; an ISO date with its `T` read correctly under Arabic, Thai and Persian in a probe, and this stops relying on that. The desktop process has a real culture and the CLI's is invariant, so both must read and write alike (Q.16). This guard makes the parsing, comparing and casing on the paths keypaste calls say invariant or ordinal, which is what they already did under invariant globalization.
 
+The names of an entry's fields and attachments and of custom data are keys of a `SortedDictionary` upstream gives no comparer, so a culture that finds two of them equal, such as `FOO` with and without a U+200B, kept one value of the two on reading and the next save dropped the other. They are now compared ordinally, as KeePassXC does, and written in ordinal order; no reader depends on the order.
+
 | File | Change |
 |---|---|
 | `Utility/StrUtil.cs` | `TryParseUShort`, `TryParseInt`, `TryParseUInt`, `TryParseLong`, `TryParseULong` and `TryParseDateTime` read invariant; `CompareNaturally` compares ordinally, ignoring case, and skips Windows' `StrCmpLogicalW`, so a vault's tags are written in one order on every platform; `Split`'s case-sensitive search is ordinal |
+| `Collections/ProtectedStringDictionary.cs`, `Collections/ProtectedBinaryDictionary.cs`, `Collections/StringDictionaryEx.cs` | The dictionary compares names ordinally |
 | `Utility/TimeUtil.cs` | `SerializeUtc` and `TryDeserializeUtc` look for the `Z` ordinally |
 | `Utility/UrlUtil.cs` | `IsUncPath` and the removal of leading `.\\` compare ordinally |
 | `Serialization/IOConnectionInfo.cs` | `IsLocalFile` searches ordinally |

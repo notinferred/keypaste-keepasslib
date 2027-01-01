@@ -36,7 +36,11 @@ namespace KeePassLib.Collections
 		IEnumerable<KeyValuePair<string, string>>, IEquatable<StringDictionaryEx>
 	{
 		private readonly SortedDictionary<string, string> m_d =
+#if KEYPASTE_INVARIANT_TEXT
+			new SortedDictionary<string, string>(StringComparer.Ordinal);
+#else
 			new SortedDictionary<string, string>();
+#endif
 
 		// Non-null if and only if last mod. times should be remembered
 		private Dictionary<string, DateTime> m_dLastMod = null;

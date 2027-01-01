@@ -40,7 +40,11 @@ namespace KeePassLib.Collections
 		IEnumerable<KeyValuePair<string, ProtectedString>>
 	{
 		private readonly SortedDictionary<string, ProtectedString> m_d =
+#if KEYPASTE_INVARIANT_TEXT
+			new SortedDictionary<string, ProtectedString>(StringComparer.Ordinal);
+#else
 			new SortedDictionary<string, ProtectedString>();
+#endif
 
 		/// <summary>
 		/// Get the number of items.
