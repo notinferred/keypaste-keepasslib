@@ -354,6 +354,9 @@ namespace KeePassLib.Security
 
 			lock(m_objSync)
 			{
+#if KEYPASTE_KEPT_KEY
+				if(m_uDataLen != pbReturn.Length) return MemUtil.EmptyByteArray; // Erased
+#endif
 				Decrypt();
 				Array.Copy(m_pbData, pbReturn, (int)m_uDataLen);
 				Encrypt();
@@ -361,6 +364,22 @@ namespace KeePassLib.Security
 
 			return pbReturn;
 		}
+
+#if KEYPASTE_KEPT_KEY
+		/// <summary>
+		/// Zero the data and leave the object empty, so a later read gets no
+		/// bytes rather than wrong ones.
+		/// </summary>
+		public void Erase()
+		{
+			lock(m_objSync)
+			{
+				MemUtil.ZeroByteArray(m_pbData);
+				m_pbData = MemUtil.EmptyByteArray;
+				m_uDataLen = 0;
+			}
+		}
+#endif
 
 		/// <summary>
 		/// Get the data xorred with bytes from a <c>CryptoRandomStream</c>.

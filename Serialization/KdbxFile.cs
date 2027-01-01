@@ -316,6 +316,20 @@ namespace KeePassLib.Serialization
 			set { m_strDetachBins = value; }
 		}
 
+#if KEYPASTE_KEPT_KEY
+		private ProtectedBinary m_pbinTransformedKey = null;
+		/// <summary>
+		/// The composite key as the KDF transforms it. Set before a load or a save, it
+		/// is used instead of deriving it, and a save leaves the database's KDF
+		/// parameters as they are; otherwise it is what the load or save derived.
+		/// </summary>
+		public ProtectedBinary TransformedKey
+		{
+			get { return m_pbinTransformedKey; }
+			set { m_pbinTransformedKey = value; }
+		}
+#endif
+
 		/// <summary>
 		/// Default constructor.
 		/// </summary>
@@ -428,7 +442,11 @@ namespace KeePassLib.Serialization
 				// KeePassXC challenges with the KDF seed and hashes the answer into the
 				// KDF input from KDBX 4; before it, with the master seed, into the final key.
 				bool bFinalKeyChallenge = (m_uFileVersion < FileVersion32_4);
-				ProtectedBinary pbinUser = m_pwDatabase.MasterKey.GenerateKey32Ex(
+				ProtectedBinary pbinUser =
+#if KEYPASTE_KEPT_KEY
+					m_pbinTransformedKey ??
+#endif
+					m_pwDatabase.MasterKey.GenerateKey32Ex(
 					m_pwDatabase.KdfParameters, m_slLogger, !bFinalKeyChallenge);
 #else
 				ProtectedBinary pbinUser = m_pwDatabase.MasterKey.GenerateKey32Ex(
@@ -437,6 +455,9 @@ namespace KeePassLib.Serialization
 				Debug.Assert(pbinUser != null);
 				if(pbinUser == null)
 					throw new SecurityException(KLRes.InvalidCompositeKey);
+#if KEYPASTE_KEPT_KEY
+				m_pbinTransformedKey = pbinUser;
+#endif
 				byte[] pUserKey32 = pbinUser.ReadData();
 				if((pUserKey32 == null) || (pUserKey32.Length != 32))
 					throw new SecurityException(KLRes.InvalidCompositeKey);
