@@ -328,6 +328,16 @@ namespace KeePassLib.Serialization
 			get { return m_pbinTransformedKey; }
 			set { m_pbinTransformedKey = value; }
 		}
+
+		private byte[] m_pbHashOfKeyUsed = null;
+		/// <summary>
+		/// SHA-256 of the KDF parameters and the transformed key, both as this load
+		/// or save used them, whatever became of either object since.
+		/// </summary>
+		public byte[] HashOfKeyUsed
+		{
+			get { return m_pbHashOfKeyUsed; }
+		}
 #endif
 
 		/// <summary>
@@ -438,6 +448,9 @@ namespace KeePassLib.Serialization
 
 				Debug.Assert(m_pwDatabase != null);
 				Debug.Assert(m_pwDatabase.MasterKey != null);
+#if KEYPASTE_KEPT_KEY
+				byte[] pbKdfParameters = Cryptography.KeyDerivation.KdfParameters.SerializeExt(m_pwDatabase.KdfParameters);
+#endif
 #if KEYPASTE_CHALLENGE_RESPONSE
 				// KeePassXC challenges with the KDF seed and hashes the answer into the
 				// KDF input from KDBX 4; before it, with the master seed, into the final key.
@@ -463,6 +476,14 @@ namespace KeePassLib.Serialization
 					throw new SecurityException(KLRes.InvalidCompositeKey);
 				Array.Copy(pUserKey32, 0, pbCmp, 32, 32);
 				MemUtil.ZeroByteArray(pUserKey32);
+
+#if KEYPASTE_KEPT_KEY
+				byte[] pbUsed = new byte[pbKdfParameters.Length + 32];
+				Array.Copy(pbKdfParameters, pbUsed, pbKdfParameters.Length);
+				Array.Copy(pbCmp, 32, pbUsed, pbKdfParameters.Length, 32);
+				m_pbHashOfKeyUsed = CryptoUtil.HashSha256(pbUsed);
+				MemUtil.ZeroByteArray(pbUsed);
+#endif
 
 #if KEYPASTE_CHALLENGE_RESPONSE
 				byte[] pbResponse32 = (bFinalKeyChallenge ?
