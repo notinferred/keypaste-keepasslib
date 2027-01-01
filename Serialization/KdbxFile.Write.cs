@@ -120,6 +120,9 @@ namespace KeePassLib.Serialization
 					throw new Exception(KLRes.UnknownKdf + MessageService.NewParagraph +
 						// KLRes.FileNewVerOrPlgReq + MessageService.NewParagraph +
 						"UUID: " + puKdf.ToHexString() + ".");
+#if KEYPASTE_KEPT_KEY
+				if(m_pbinTransformedKey == null) // A given key belongs to the present salt
+#endif
 				kdf.Randomize(m_pwDatabase.KdfParameters);
 
 				if(m_format == KdbxFormat.Default)

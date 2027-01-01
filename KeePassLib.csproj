@@ -86,9 +86,13 @@
       KEYPASTE_EXACT_TEXT
                          writes a carriage return as a character reference and reads text of only
                          spaces and line breaks, so the file holds each text as memory does.
-      All fifteen are grep-able markers. Every site they guard is listed in UPSTREAM.md.
+
+      KEYPASTE_KEPT_KEY
+                         lets a load or a save take the key an earlier one derived, so keypaste
+                         derives once per unlock. A save given one keeps its salt.
+      All of them are grep-able markers. Every site they guard is listed in UPSTREAM.md.
     -->
-    <DefineConstants>TRACE;NETSTANDARD2_0;KEYPASTE_NO_DPAPI;KEYPASTE_NO_GFX;KEYPASTE_KDBX_4_1_MOVES;KEYPASTE_CHALLENGE_RESPONSE;KEYPASTE_ATOMIC_REPLACE;KEYPASTE_DURABLE_REPLACE;KEYPASTE_LAST_LOOK;KEYPASTE_TWOFISH;KEYPASTE_KEPT_VERSIONS;KEYPASTE_INVARIANT_TEXT;KEYPASTE_PURE_TAG_READS;KEYPASTE_TRANSACT_REPARSE_POINTS;KEYPASTE_COUNT_UNKNOWN;KEYPASTE_READ_VERSION;KEYPASTE_EXACT_TEXT</DefineConstants>
+    <DefineConstants>TRACE;NETSTANDARD2_0;KEYPASTE_NO_DPAPI;KEYPASTE_NO_GFX;KEYPASTE_KDBX_4_1_MOVES;KEYPASTE_CHALLENGE_RESPONSE;KEYPASTE_ATOMIC_REPLACE;KEYPASTE_DURABLE_REPLACE;KEYPASTE_LAST_LOOK;KEYPASTE_TWOFISH;KEYPASTE_KEPT_VERSIONS;KEYPASTE_INVARIANT_TEXT;KEYPASTE_PURE_TAG_READS;KEYPASTE_TRANSACT_REPARSE_POINTS;KEYPASTE_COUNT_UNKNOWN;KEYPASTE_READ_VERSION;KEYPASTE_EXACT_TEXT;KEYPASTE_KEPT_KEY</DefineConstants>
 
     <!--
       docs/PRODUCT.md §3.9: dependencies on the secret path are minimised. This project has

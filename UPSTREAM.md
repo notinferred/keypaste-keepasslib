@@ -176,6 +176,17 @@ An XML reader gives back a carriage return written as it is as a line feed, and 
 | `Serialization/KdbxFile.Read.Streamed.cs` | `ReadXmlStreamed` creates its XML reader with `IgnoreWhitespace` off, and `ReadDocumentStreamed` steps over the whitespace between elements |
 | `KeePassLib.csproj` | Defines the guard |
 
+### `KEYPASTE_KEPT_KEY`
+
+Upstream derives the key for every load and every save, and each save draws a new salt. With this guard `KdbxFile` can take a key derived earlier. A save given one keeps the KDF parameters, salt included; the master seed, the encryption IV and the inner stream key stay new. `KdbxFile` doesn't check that the key belongs to the parameters, so keypaste must. For that, it gives the SHA-256 of both as it used them.
+
+| File | Change |
+|---|---|
+| `Serialization/KdbxFile.cs` | Adds `TransformedKey`, which `ComputeKeys` uses in place of a derivation and otherwise sets, and `HashOfKeyUsed`, which it sets |
+| `Serialization/KdbxFile.Write.cs` | `Save` draws a new salt only when no key was given |
+| `Security/ProtectedBinary.cs` | Adds `Erase`, which zeroes the data and leaves the object empty; `ReadData` returns no bytes once erased |
+| `KeePassLib.csproj` | Defines the guard |
+
 ### Files excluded from compilation
 
 | Path | Reason |

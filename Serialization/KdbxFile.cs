@@ -316,6 +316,30 @@ namespace KeePassLib.Serialization
 			set { m_strDetachBins = value; }
 		}
 
+#if KEYPASTE_KEPT_KEY
+		private ProtectedBinary m_pbinTransformedKey = null;
+		/// <summary>
+		/// The composite key as the KDF transforms it. Set before a load or a save, it
+		/// is used instead of deriving it, and a save leaves the database's KDF
+		/// parameters as they are; otherwise it is what the load or save derived.
+		/// </summary>
+		public ProtectedBinary TransformedKey
+		{
+			get { return m_pbinTransformedKey; }
+			set { m_pbinTransformedKey = value; }
+		}
+
+		private byte[] m_pbHashOfKeyUsed = null;
+		/// <summary>
+		/// SHA-256 of the KDF parameters and the transformed key, both as this load
+		/// or save used them, whatever became of either object since.
+		/// </summary>
+		public byte[] HashOfKeyUsed
+		{
+			get { return m_pbHashOfKeyUsed; }
+		}
+#endif
+
 		/// <summary>
 		/// Default constructor.
 		/// </summary>
@@ -424,11 +448,18 @@ namespace KeePassLib.Serialization
 
 				Debug.Assert(m_pwDatabase != null);
 				Debug.Assert(m_pwDatabase.MasterKey != null);
+#if KEYPASTE_KEPT_KEY
+				byte[] pbKdfParameters = Cryptography.KeyDerivation.KdfParameters.SerializeExt(m_pwDatabase.KdfParameters);
+#endif
 #if KEYPASTE_CHALLENGE_RESPONSE
 				// KeePassXC challenges with the KDF seed and hashes the answer into the
 				// KDF input from KDBX 4; before it, with the master seed, into the final key.
 				bool bFinalKeyChallenge = (m_uFileVersion < FileVersion32_4);
-				ProtectedBinary pbinUser = m_pwDatabase.MasterKey.GenerateKey32Ex(
+				ProtectedBinary pbinUser =
+#if KEYPASTE_KEPT_KEY
+					m_pbinTransformedKey ??
+#endif
+					m_pwDatabase.MasterKey.GenerateKey32Ex(
 					m_pwDatabase.KdfParameters, m_slLogger, !bFinalKeyChallenge);
 #else
 				ProtectedBinary pbinUser = m_pwDatabase.MasterKey.GenerateKey32Ex(
@@ -437,11 +468,22 @@ namespace KeePassLib.Serialization
 				Debug.Assert(pbinUser != null);
 				if(pbinUser == null)
 					throw new SecurityException(KLRes.InvalidCompositeKey);
+#if KEYPASTE_KEPT_KEY
+				m_pbinTransformedKey = pbinUser;
+#endif
 				byte[] pUserKey32 = pbinUser.ReadData();
 				if((pUserKey32 == null) || (pUserKey32.Length != 32))
 					throw new SecurityException(KLRes.InvalidCompositeKey);
 				Array.Copy(pUserKey32, 0, pbCmp, 32, 32);
 				MemUtil.ZeroByteArray(pUserKey32);
+
+#if KEYPASTE_KEPT_KEY
+				byte[] pbUsed = new byte[pbKdfParameters.Length + 32];
+				Array.Copy(pbKdfParameters, pbUsed, pbKdfParameters.Length);
+				Array.Copy(pbCmp, 32, pbUsed, pbKdfParameters.Length, 32);
+				m_pbHashOfKeyUsed = CryptoUtil.HashSha256(pbUsed);
+				MemUtil.ZeroByteArray(pbUsed);
+#endif
 
 #if KEYPASTE_CHALLENGE_RESPONSE
 				byte[] pbResponse32 = (bFinalKeyChallenge ?
