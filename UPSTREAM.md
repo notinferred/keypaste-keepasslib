@@ -178,7 +178,7 @@ An XML reader gives back a carriage return written as it is as a line feed, and 
 
 ### `KEYPASTE_KEPT_KEY`
 
-Upstream derives the key for every load, and again under a new salt for every save. With this guard `KdbxFile` takes a key an earlier load or save derived, and hands back the one it derived. A save given a key writes the database's KDF parameters as they are, salt included; the master seed, the encryption IV and the inner stream key stay new. Without a key it does as upstream does. `KdbxFile` doesn't check that a key belongs to the parameters; keypaste does, before it gives one. It also gives the SHA-256 of the parameters and the key it used, taken from the bytes it used, so keypaste can tell a key or parameters damaged later.
+Upstream derives the key for every load and every save, and each save draws a new salt. With this guard `KdbxFile` can take a key derived earlier. A save given one keeps the KDF parameters, salt included; the master seed, the encryption IV and the inner stream key stay new. `KdbxFile` doesn't check that the key belongs to the parameters, so keypaste must. For that, it gives the SHA-256 of both as it used them.
 
 | File | Change |
 |---|---|
