@@ -62,8 +62,9 @@
                          The trimming drops the version written first, by position, not by time.
 
       KEYPASTE_INVARIANT_TEXT
-                         reads numbers and dates and compares text the same under every culture, since the
-                         desktop process has one and the CLI's is invariant.
+                         reads numbers and dates and compares text, names of fields, attachments and
+                         custom data included, the same under every culture, since the desktop process
+                         has one and the CLI's is invariant.
 
       KEYPASTE_PURE_TAG_READS
                          reads a tag list already in normal form without sorting it again, so
